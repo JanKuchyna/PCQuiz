@@ -5,81 +5,41 @@ A web-based quiz app for studying questions from `PSZ-1-2.pdf`. Questions are au
 ## Requirements
 
 - **Python 3.9+**
-- **Flask** (installed via `requirements.txt`)
-- **pdftotext** (a command-line tool from Poppler) — must be on your `PATH`
 - The file **`PSZ-1-2.pdf`** in the same directory as `quiz_app.py`
 
----
-
-## Setup — Linux / macOS
-
-`pdftotext` is usually preinstalled or one package away.
-
-```bash
-# Linux (Debian/Ubuntu)
-sudo apt install poppler-utils
-
-# Linux (Arch)
-sudo pacman -S poppler
-
-# macOS
-brew install poppler
-```
-
-Then install Python deps and run:
-
-```bash
-pip install -r requirements.txt
-python quiz_app.py
-```
-
-Open <http://localhost:5050> in your browser.
+That's it — PDF parsing is done with `pypdf` (pure Python), no system tools needed. Works on **Linux, macOS, and Windows** out of the box.
 
 ---
 
-## Setup — Windows
-
-Windows doesn't ship `pdftotext`, so you have to install Poppler manually. It's a one-time setup.
+## Setup
 
 ### 1. Install Python
 
-If you don't have it: <https://www.python.org/downloads/windows/>
-During the installer, **check "Add Python to PATH"**.
+If you don't have Python 3.9+:
+
+- **Windows / macOS:** <https://www.python.org/downloads/> — during the Windows installer, check **"Add Python to PATH"**.
+- **Linux:** use your package manager, e.g. `sudo apt install python3 python3-pip`.
 
 Verify:
-```powershell
-python --version
+```bash
+python --version       # Windows / sometimes macOS
+python3 --version      # Linux / macOS
 ```
 
-### 2. Install Poppler (provides `pdftotext.exe`)
+### 2. Install the Python dependencies
 
-1. Download the latest Windows release from
-   <https://github.com/oschwartz10612/poppler-windows/releases>
-   (grab the `Release-XX.XX.X-0.zip` file)
-2. Extract it somewhere permanent, e.g. `C:\Program Files\poppler\`
-3. You should now have a folder like `C:\Program Files\poppler\poppler-XX.XX.X\Library\bin\` that contains `pdftotext.exe`
-4. **Add that `bin` folder to your PATH:**
-   - Press <kbd>Win</kbd>, search for *"environment variables"* → open **"Edit the system environment variables"**
-   - Click **Environment Variables…**
-   - Under **User variables**, select **Path** → **Edit** → **New**
-   - Paste the path to the `bin` folder (e.g. `C:\Program Files\poppler\poppler-24.08.0\Library\bin`)
-   - Click **OK** on every dialog
-5. **Open a new PowerShell / Command Prompt window** (PATH changes don't apply to already-open shells) and verify:
-   ```powershell
-   pdftotext -v
-   ```
-   You should see a version line. If you get "not recognized as a command", the PATH isn't set up yet — re-check step 4 and reopen the terminal.
+From the project folder:
 
-### 3. Install the Python dependencies
-
-```powershell
-cd path\to\siteTesting
+```bash
 pip install -r requirements.txt
 ```
 
-### 4. Run the app
+> On Linux/macOS you may need `pip3` instead of `pip`.
+> On some Linux distros (Arch, recent Debian) `pip` refuses to install system-wide; either use a virtualenv (`python -m venv .venv && source .venv/bin/activate`) or pass `--break-system-packages`.
 
-```powershell
+### 3. Run the app
+
+```bash
 python quiz_app.py
 ```
 
@@ -102,7 +62,7 @@ Open <http://localhost:5050> in your browser.
 | `templates/` | HTML templates |
 | `PSZ-1-2.pdf` | The source question PDF |
 | `quiz_progress.json` | Per-chapter progress (auto-created on first answer) |
-| `requirements.txt` | Python dependencies |
+| `requirements.txt` | Python dependencies (`flask`, `pypdf`) |
 
 ## Resetting progress
 

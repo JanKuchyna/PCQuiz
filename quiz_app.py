@@ -2,7 +2,7 @@
 """PSZ Quiz - Flask Web App"""
 
 from flask import Flask, render_template, redirect, url_for, request, session
-import subprocess
+from pypdf import PdfReader
 import json
 import os
 import random
@@ -21,13 +21,11 @@ _questions = None
 # ─── PDF Parser ──────────────────────────────────────────────────────────────
 
 def parse_pdf():
-    result = subprocess.run(
-        ['pdftotext', '-layout', PDF_PATH, '-'],
-        capture_output=True, text=True
-    )
+    reader = PdfReader(PDF_PATH)
+    text = '\n'.join(p.extract_text() for p in reader.pages)
 
     questions = []
-    lines = result.stdout.split('\n')
+    lines = text.split('\n')
 
     current_q = None
     current_opt = None
