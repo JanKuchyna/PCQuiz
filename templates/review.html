@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block title %}Kapitola {{ n }} · Špatné odpovědi — PSZ Quiz{% endblock %}
+
+{% block nav_extra %}
+<span class="nav-sep">/</span>
+<a href="/chapter/{{ n }}">Kapitola {{ n }}</a>
+<span class="nav-sep">/</span>
+<span style="color:var(--text-dim)">Špatné odpovědi</span>
+{% endblock %}
+
+{% block nav_right %}
+{% if total %}{{ page + 1 }}/{{ total }}{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not q %}
+<div class="empty-state">
+  <div class="empty-icon">✓</div>
+  <div style="font-size:1.1em;color:#fff;margin-bottom:6px">Žádné špatné odpovědi</div>
+  <div class="text-dim">V kapitole {{ n }} jste zatím všechno zodpověděl(a) správně.</div>
+  <div class="mt2">
+    <a class="btn btn-secondary" href="/chapter/{{ n }}">← Zpět na kapitolu</a>
+  </div>
+</div>
+{% else %}
+
+<!-- Navigation header -->
+<div class="review-header mb">
+  <div>
+    <h1>Špatné odpovědi</h1>
+    <h2>Kapitola {{ n }} · {{ page + 1 }} z {{ total }}</h2>
+  </div>
+  <div class="review-nav-btns">
+    {% if page > 0 %}
+    <a class="btn btn-secondary" href="/chapter/{{ n }}/review?p={{ page - 1 }}">← Předchozí</a>
+    {% else %}
+    <button class="btn btn-secondary" disabled>← Předchozí</button>
+    {% endif %}
+
+    {% if page < total - 1 %}
+    <a class="btn btn-primary" href="/chapter/{{ n }}/review?p={{ page + 1 }}">Další →</a>
+    {% else %}
+    <a class="btn btn-secondary" href="/chapter/{{ n }}">Zpět na kapitolu</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Progress dots -->
+<div class="dot-row mb">
+  {% for i in range(total) %}
+  <a class="dot{% if i == page %} dot-active{% endif %}"
+     href="/chapter/{{ n }}/review?p={{ i }}"
+     title="Otázka {{ i + 1 }}"></a>
+  {% endfor %}
+</div>
+
+<!-- Question card -->
+<div class="card">
+  <div class="question-text mb">{{ q.question }}</div>
+
+  <ul class="options-list">
+    {% for opt in q.options %}
+    {% set i = loop.index0 %}
+    {% set is_correct = i in correct_indices %}
+    <li class="option-item {% if is_correct %}state-correct{% else %}state-neutral{% endif %}">
+      <span class="opt-letter">{{ 'ABCDEFGHIJKLMNOP'[i] }}</span>
+      <span class="opt-text">{{ opt.text }}</span>
+      {% if is_correct %}<span class="opt-tag tag-correct">✓</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="btn-group">
+    {% if page > 0 %}
+    <a class="btn btn-secondary" href="/chapter/{{ n }}/review?p={{ page - 1 }}">← Předchozí</a>
+    {% endif %}
+    {% if page < total - 1 %}
+    <a class="btn btn-primary" href="/chapter/{{ n }}/review?p={{ page + 1 }}">Další →</a>
+    {% else %}
+    <a class="btn btn-success" href="/chapter/{{ n }}">✓ Hotovo</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Reset link -->
+<div class="mt" style="text-align:right">
+  <form method="post" action="/chapter/{{ n }}/reset-incorrect"
+        onsubmit="return confirm('Smazat seznam špatných odpovědí?')">
+    <button class="btn btn-ghost" style="font-size:.85em">Resetovat špatné odpovědi</button>
+  </form>
+</div>
+{% endif %}
+
+<style>
+  .review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .review-nav-btns { display: flex; gap: 8px; }
+
+  .dot-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 4px 0;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--border);
+    display: block;
+    transition: background 0.15s;
+  }
+
+  .dot:hover { background: var(--primary); }
+  .dot.dot-active { background: var(--incorrect); }
+
+  .question-text {
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.55;
+  }
+
+  .options-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .option-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+
+  .option-item.state-correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+  }
+
+  .option-item.state-neutral { opacity: 0.38; }
+
+  .opt-letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: var(--border);
+    font-size: 0.75em;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: var(--text-dim);
+  }
+
+  .option-item.state-correct .opt-letter { background: var(--correct); color: #000; }
+
+  .opt-text { flex: 1; line-height: 1.45; }
+
+  .opt-tag { font-size: 0.85em; font-weight: 700; flex-shrink: 0; }
+  .tag-correct { color: var(--correct); }
+</style>
+
+<script>
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'Enter') {
+      {% if page < total - 1 %}
+      window.location.href = '/chapter/{{ n }}/review?p={{ page + 1 }}';
+      {% else %}
+      window.location.href = '/chapter/{{ n }}';
+      {% endif %}
+    } else if (e.key === 'ArrowLeft') {
+      {% if page > 0 %}
+      window.location.href = '/chapter/{{ n }}/review?p={{ page - 1 }}';
+      {% endif %}
+    }
+  });
+</script>
+{% endblock %}

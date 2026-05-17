@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PSZ Quiz{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --border: #30363d;
+      --primary: #7c6af7;
+      --primary-dim: rgba(124,106,247,0.15);
+      --correct: #3fb950;
+      --correct-bg: rgba(63,185,80,0.1);
+      --incorrect: #f85149;
+      --incorrect-bg: rgba(248,81,73,0.1);
+      --warning: #e3b341;
+      --warning-bg: rgba(227,179,65,0.1);
+      --text: #c9d1d9;
+      --text-dim: #8b949e;
+      --radius: 10px;
+      --gap: 16px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    nav {
+      width: 100%;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 var(--gap);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 52px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1.05em;
+    }
+
+    nav a:hover { color: var(--primary); }
+
+    .nav-sep { color: var(--border); }
+
+    .nav-right { margin-left: auto; color: var(--text-dim); font-size: 0.85em; }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      padding: 28px var(--gap);
+      flex: 1;
+    }
+
+    /* ─── Cards ─────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    /* ─── Buttons ────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { opacity: 0.85; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary   { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .btn-warning   { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+    .btn-danger    { background: var(--incorrect-bg); color: var(--incorrect); border-color: var(--incorrect); }
+    .btn-success   { background: var(--correct-bg); color: var(--correct); border-color: var(--correct); }
+    .btn-ghost     { background: transparent; color: var(--text-dim); border-color: var(--border); }
+
+    .btn:disabled  { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* ─── Progress bar ───────────────────────────────────── */
+    .progress-wrap { margin: 8px 0 4px; }
+
+    .progress-bar {
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label {
+      font-size: 0.8em;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* ─── Badges ─────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 0.78em;
+      font-weight: 700;
+      border: 1px solid;
+    }
+
+    .badge-incorrect { background: var(--incorrect-bg); color: var(--incorrect); border-color: var(--incorrect); }
+    .badge-correct   { background: var(--correct-bg); color: var(--correct); border-color: var(--correct); }
+    .badge-primary   { background: var(--primary-dim); color: var(--primary); border-color: var(--primary); }
+
+    /* ─── Misc ───────────────────────────────────────────── */
+    h1 { font-size: 1.5em; color: #fff; margin-bottom: 4px; }
+    h2 { font-size: 1.0em; color: var(--text-dim); font-weight: 400; margin-bottom: var(--gap); }
+
+    .mt { margin-top: var(--gap); }
+    .mt2 { margin-top: 24px; }
+    .mb { margin-bottom: var(--gap); }
+
+    .text-dim { color: var(--text-dim); }
+    .text-correct { color: var(--correct); }
+    .text-incorrect { color: var(--incorrect); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-dim);
+    }
+
+    .empty-icon { font-size: 2.5em; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/">PSZ Quiz</a>
+  {% block nav_extra %}{% endblock %}
+  <div class="nav-right">{% block nav_right %}{% endblock %}</div>
+</nav>
+<div class="container">
+  {% block content %}{% endblock %}
+</div>
+</body>
+</html>

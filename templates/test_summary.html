@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}Výsledky testu — PSZ Quiz{% endblock %}
+
+{% block nav_extra %}
+<span class="nav-sep">/</span>
+<span style="color:var(--text-dim)">Výsledky testu</span>
+{% endblock %}
+
+{% block content %}
+<div class="summary-hero">
+  <div class="score-circle {% if pct >= 80 %}score-good{% elif pct >= 50 %}score-ok{% else %}score-bad{% endif %}">
+    <div class="score-pct">{{ pct }}%</div>
+    <div class="score-frac">{{ correct }} / {{ total }}</div>
+  </div>
+
+  <div class="summary-stats">
+    <div class="sum-stat">
+      <div class="sum-val text-correct">{{ correct }}</div>
+      <div class="sum-label">Správně</div>
+    </div>
+    <div class="sum-stat">
+      <div class="sum-val text-incorrect">{{ total - correct }}</div>
+      <div class="sum-label">Špatně</div>
+    </div>
+    <div class="sum-stat">
+      <div class="sum-val">{{ total }}</div>
+      <div class="sum-label">Celkem</div>
+    </div>
+  </div>
+
+  <div class="btn-group" style="justify-content:center;margin-top:24px">
+    <form method="post" action="/test/start" style="display:inline">
+      <button type="submit" class="btn btn-primary">↺ Nový test</button>
+    </form>
+    <a class="btn btn-secondary" href="/">Zpět na úvod</a>
+  </div>
+</div>
+
+<hr class="divider">
+<h2 style="margin-bottom:16px">Detail odpovědí</h2>
+
+<div class="results-list">
+  {% for r in results %}
+  <details class="result-row {% if r.answer and r.answer.is_correct %}row-correct{% elif r.answer and r.answer.i_dont_know %}row-skipped{% else %}row-wrong{% endif %}">
+    <summary>
+      <span class="result-num">{{ loop.index }}</span>
+      <span class="result-icon">
+        {% if r.answer and r.answer.is_correct %}✓
+        {% elif r.answer and r.answer.i_dont_know %}?
+        {% else %}✗{% endif %}
+      </span>
+      <span class="result-q">{{ r.q.question }}</span>
+      <span class="result-chapter">K{{ r.chapter }}</span>
+    </summary>
+    <div class="result-detail">
+      <ul class="options-list">
+        {% for opt in r.q.options %}
+        {% set i = loop.index0 %}
+        {% set is_correct = i in (r.answer.correct_indices if r.answer else []) %}
+        {% set was_selected = r.answer and i in r.answer.selected %}
+        <li class="option-item
+          {% if is_correct and was_selected %}state-correct
+          {% elif was_selected and not is_correct %}state-wrong
+          {% elif is_correct and not was_selected %}state-missed
+          {% else %}state-neutral{% endif %}">
+          <span class="opt-letter">{{ 'ABCDEFGHIJKLMNOP'[i] }}</span>
+          <span class="opt-text">{{ opt.text }}</span>
+          {% if is_correct %}<span class="opt-tag tag-correct">✓</span>{% endif %}
+          {% if was_selected and not is_correct %}<span class="opt-tag tag-wrong">✗</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </details>
+  {% endfor %}
+</div>
+
+<style>
+  .summary-hero {
+    text-align: center;
+    padding: 32px 24px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .score-circle {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 4px solid;
+    margin-bottom: 24px;
+  }
+
+  .score-circle.score-good { border-color: var(--correct); background: var(--correct-bg); }
+  .score-circle.score-ok   { border-color: var(--warning); background: var(--warning-bg); }
+  .score-circle.score-bad  { border-color: var(--incorrect); background: var(--incorrect-bg); }
+
+  .score-pct { font-size: 2.4em; font-weight: 800; color: #fff; line-height: 1; }
+  .score-frac { font-size: 0.95em; color: var(--text-dim); margin-top: 4px; }
+
+  .summary-stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+
+  .sum-val { font-size: 1.8em; font-weight: 800; line-height: 1; }
+  .sum-label { font-size: 0.8em; color: var(--text-dim); margin-top: 4px; }
+
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .result-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .result-row summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.15s;
+  }
+
+  .result-row summary::-webkit-details-marker { display: none; }
+  .result-row summary:hover { background: var(--surface-2); }
+
+  .result-num {
+    font-weight: 700;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    width: 24px;
+  }
+
+  .result-icon {
+    flex-shrink: 0;
+    font-weight: 700;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .row-correct .result-icon { background: var(--correct); color: #000; }
+  .row-wrong   .result-icon { background: var(--incorrect); color: #fff; }
+  .row-skipped .result-icon { background: var(--warning); color: #000; }
+
+  .result-q {
+    flex: 1;
+    color: #fff;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .result-chapter {
+    font-size: 0.75em;
+    font-weight: 700;
+    color: var(--text-dim);
+    background: var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .result-detail {
+    padding: 14px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  /* shared options styles */
+  .options-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .option-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 13px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 0.92em;
+  }
+
+  .opt-letter {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    background: var(--border);
+    font-size: 0.7em; font-weight: 700;
+    flex-shrink: 0;
+    color: var(--text-dim);
+  }
+
+  .opt-text { flex: 1; line-height: 1.4; }
+  .opt-tag { font-size: 0.8em; font-weight: 700; flex-shrink: 0; }
+  .tag-correct { color: var(--correct); }
+  .tag-wrong   { color: var(--incorrect); }
+
+  .option-item.state-correct { border-color: var(--correct); background: var(--correct-bg); }
+  .option-item.state-correct .opt-letter { background: var(--correct); color: #000; }
+  .option-item.state-wrong   { border-color: var(--incorrect); background: var(--incorrect-bg); }
+  .option-item.state-wrong .opt-letter { background: var(--incorrect); color: #fff; }
+  .option-item.state-missed  { border-color: var(--correct); background: var(--correct-bg); opacity: 0.75; }
+  .option-item.state-neutral { opacity: 0.5; }
+</style>
+{% endblock %}

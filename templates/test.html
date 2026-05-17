@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}Test · Otázka {{ position }}/{{ total }} — PSZ Quiz{% endblock %}
+
+{% block nav_extra %}
+<span class="nav-sep">/</span>
+<span style="color:var(--text-dim)">Náhodný test</span>
+{% endblock %}
+
+{% block nav_right %}{{ answered }}/{{ total }} zodpovězeno{% endblock %}
+
+{% block content %}
+<!-- Progress bar -->
+{% set pct = (position - 1) * 100 // total if not result else position * 100 // total %}
+<div class="progress-wrap mb">
+  <div class="progress-bar">
+    <div class="progress-fill" style="width:{{ pct }}%"></div>
+  </div>
+  <div class="progress-label" style="display:flex;justify-content:space-between">
+    <span>Otázka {{ position }} z {{ total }}</span>
+    <span>{{ pct }}%</span>
+  </div>
+</div>
+
+<!-- Result banner -->
+{% if result %}
+  {% if result.i_dont_know %}
+  <div class="result-banner skipped mb">💡 Přeskočeno — správná odpověď je zvýrazněna níže</div>
+  {% elif result.is_correct %}
+  <div class="result-banner correct mb">✓ Správně!</div>
+  {% else %}
+  <div class="result-banner incorrect mb">✗ Špatně — správná odpověď je zvýrazněna níže</div>
+  {% endif %}
+{% endif %}
+
+<!-- Question card -->
+<div class="card">
+  {% if multi and not result %}
+  <div class="multi-hint mb">Označte všechny správné odpovědi</div>
+  {% endif %}
+
+  <div class="question-text mb">{{ q.question }}</div>
+
+  {% if result %}
+  <ul class="options-list">
+    {% for opt in q.options %}
+    {% set i = loop.index0 %}
+    {% set is_correct = i in result.correct_indices %}
+    {% set was_selected = i in result.selected %}
+    <li class="option-item
+      {% if is_correct and was_selected %}state-correct
+      {% elif was_selected and not is_correct %}state-wrong
+      {% elif is_correct and not was_selected %}state-missed
+      {% else %}state-neutral{% endif %}">
+      <span class="opt-letter">{{ 'ABCDEFGHIJKLMNOP'[i] }}</span>
+      <span class="opt-text">{{ opt.text }}</span>
+      {% if is_correct %}<span class="opt-tag tag-correct">✓</span>{% endif %}
+      {% if was_selected and not is_correct %}<span class="opt-tag tag-wrong">✗</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="btn-group">
+    {% if is_last %}
+    <a class="btn btn-primary" href="/test/summary">Zobrazit výsledky →</a>
+    {% else %}
+    <a class="btn btn-primary" href="/test">Další otázka →</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="/">Přerušit test</a>
+  </div>
+
+  {% else %}
+  <form method="post" action="/test/answer" id="test-form">
+    <input type="hidden" name="q_abs_idx" value="{{ q_abs_idx }}">
+    <ul class="options-list">
+      {% for opt in q.options %}
+      {% set i = loop.index0 %}
+      <li class="option-item" onclick="selectOption(this)">
+        <input
+          type="{{ 'checkbox' if multi else 'radio' }}"
+          name="answer"
+          value="{{ i }}"
+          id="opt{{ i }}"
+          onchange="updateSubmit()">
+        <label for="opt{{ i }}" class="opt-text">
+          <span class="opt-letter">{{ 'ABCDEFGHIJKLMNOP'[i] }}</span>
+          {{ opt.text }}
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" type="submit" id="submit-btn" disabled>Potvrdit</button>
+      <button class="btn btn-warning" type="submit" name="i_dont_know" value="1"
+              onclick="document.getElementById('submit-btn').disabled=false">Nevím</button>
+      <a class="btn btn-ghost" href="/">Přerušit test</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+<style>
+  .question-text { font-size: 1.1em; font-weight: 600; color: #fff; line-height: 1.55; }
+  .multi-hint { font-size: 0.82em; color: var(--primary); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+
+  .options-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .option-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+
+  .option-item:hover { border-color: var(--primary); background: var(--primary-dim); }
+  .option-item:has(input:checked) { border-color: var(--primary); background: var(--primary-dim); }
+  .option-item input { flex-shrink: 0; accent-color: var(--primary); width: 16px; height: 16px; }
+
+  .opt-letter {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    background: var(--border);
+    font-size: 0.75em; font-weight: 700;
+    flex-shrink: 0;
+    color: var(--text-dim);
+  }
+
+  .opt-text { flex: 1; line-height: 1.45; }
+  label.opt-text { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+  .opt-tag { font-size: 0.8em; font-weight: 700; flex-shrink: 0; }
+  .tag-correct { color: var(--correct); }
+  .tag-wrong   { color: var(--incorrect); }
+
+  .option-item.state-correct { border-color: var(--correct); background: var(--correct-bg); }
+  .option-item.state-correct .opt-letter { background: var(--correct); color: #000; }
+  .option-item.state-wrong   { border-color: var(--incorrect); background: var(--incorrect-bg); }
+  .option-item.state-wrong .opt-letter { background: var(--incorrect); color: #fff; }
+  .option-item.state-missed  { border-color: var(--correct); background: var(--correct-bg); opacity: 0.75; }
+  .option-item.state-neutral { opacity: 0.45; }
+
+  .result-banner {
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    border: 1px solid;
+  }
+
+  .result-banner.correct   { background: var(--correct-bg); color: var(--correct); border-color: var(--correct); }
+  .result-banner.incorrect { background: var(--incorrect-bg); color: var(--incorrect); border-color: var(--incorrect); }
+  .result-banner.skipped   { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+</style>
+
+<script>
+  function selectOption(li) {
+    const input = li.querySelector('input');
+    if (!input) return;
+    input.checked = input.type === 'checkbox' ? !input.checked : true;
+    updateSubmit();
+  }
+
+  function updateSubmit() {
+    const any = document.querySelectorAll('#test-form input[name="answer"]:checked').length > 0;
+    const btn = document.getElementById('submit-btn');
+    if (btn) btn.disabled = !any;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    {% if not result %}
+    const inputs = document.querySelectorAll('#test-form input[name="answer"]');
+    if (e.key >= '1' && e.key <= '9') {
+      const idx = parseInt(e.key) - 1;
+      if (idx < inputs.length) {
+        const inp = inputs[idx];
+        inp.checked = inp.type === 'checkbox' ? !inp.checked : true;
+        updateSubmit();
+      }
+    } else if (e.key === 'Enter' && document.getElementById('submit-btn') && !document.getElementById('submit-btn').disabled) {
+      document.getElementById('submit-btn').click();
+    }
+    {% else %}
+    if (e.key === 'Enter' || e.key === 'ArrowRight') {
+      window.location.href = '{% if is_last %}/test/summary{% else %}/test{% endif %}';
+    }
+    {% endif %}
+  });
+</script>
+{% endblock %}

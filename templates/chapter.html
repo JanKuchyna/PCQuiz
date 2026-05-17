@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}Kapitola {{ num }} — PSZ Quiz{% endblock %}
+
+{% block nav_extra %}
+<span class="nav-sep">/</span>
+<a href="/chapter/{{ num }}">Kapitola {{ num }}</a>
+{% endblock %}
+
+{% block nav_right %}{{ answered }}/{{ total }} zodpovězeno{% endblock %}
+
+{% block content %}
+<h1>Kapitola {{ num }}</h1>
+<h2>{{ total }} otázek</h2>
+
+<div class="card mb">
+  <div class="progress-wrap">
+    <div class="progress-bar">
+      <div class="progress-fill" style="width:{{ pct }}%"></div>
+    </div>
+    <div class="progress-label" style="display:flex;justify-content:space-between">
+      <span>{{ answered }}/{{ total }} zodpovězeno ({{ pct }}%)</span>
+      {% if incorrect %}
+      <span class="text-incorrect">✗ {{ incorrect }} špatně</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="action-grid">
+  <!-- Start / Continue -->
+  {% if complete or next_q is not none %}
+  <form method="post" action="/chapter/{{ num }}/start" class="action-form">
+    <button type="submit" class="action-card action-primary">
+      <div class="action-icon">{% if complete %}↺{% else %}▶{% endif %}</div>
+      <div class="action-label">
+        {% if complete %}Opakovat kapitolu
+        {% elif answered == 0 %}Spustit
+        {% else %}Pokračovat{% endif %}
+      </div>
+      <div class="action-sub">
+        {% if complete %}Všechny otázky zodpovězeny
+        {% else %}Otázka {{ next_q + 1 }} z {{ total }}{% endif %}
+      </div>
+    </button>
+    <label class="toggle-label">
+      <input class="toggle-input" type="checkbox" name="random" id="quiz-random">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      Náhodné pořadí
+    </label>
+  </form>
+  {% endif %}
+
+  <!-- Retake incorrect (active quiz) -->
+  <form method="post" action="/chapter/{{ num }}/start-retake"
+        class="action-form{% if not incorrect %} action-form-disabled{% endif %}">
+    <button type="submit" class="action-card action-retake{% if not incorrect %} action-disabled{% endif %}"
+            {% if not incorrect %}disabled{% endif %}>
+      <div class="action-icon">🎯</div>
+      <div class="action-label">Procvičit špatné</div>
+      <div class="action-sub">
+        {% if incorrect %}Kvíz z {{ incorrect }} špatných otázek{% else %}Žádné špatné odpovědi{% endif %}
+      </div>
+    </button>
+    {% if incorrect %}
+    <label class="toggle-label">
+      <input class="toggle-input" type="checkbox" name="random" id="retake-random">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      Náhodné pořadí
+    </label>
+    {% endif %}
+  </form>
+
+  <!-- Review incorrect (read-only) -->
+  <a class="action-card{% if not incorrect %} action-disabled{% endif %}"
+     href="/chapter/{{ num }}/review">
+    <div class="action-icon">📋</div>
+    <div class="action-label">Zobrazit špatné</div>
+    <div class="action-sub">
+      {% if incorrect %}Prohlédnout správné odpovědi{% else %}Žádné špatné odpovědi{% endif %}
+    </div>
+  </a>
+</div>
+
+{% if incorrect or answered %}
+<hr class="divider">
+<h3 class="text-dim" style="font-size:.85em;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Správa</h3>
+<div class="btn-group">
+  {% if incorrect %}
+  <form method="post" action="/chapter/{{ num }}/reset-incorrect"
+        onsubmit="return confirm('Smazat seznam špatných odpovědí pro kapitolu {{ num }}?')">
+    <button class="btn btn-warning">✕ Resetovat špatné odpovědi</button>
+  </form>
+  {% endif %}
+  {% if answered %}
+  <form method="post" action="/chapter/{{ num }}/restart"
+        onsubmit="return confirm('Opravdu restartovat kapitolu {{ num }}? Ztratíte veškerý postup.')">
+    <button class="btn btn-danger">↺ Restartovat kapitolu</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<style>
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--gap);
+    margin-bottom: var(--gap);
+  }
+
+  .action-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .action-card:hover:not(.action-disabled) {
+    border-color: var(--primary);
+    background: var(--surface-2);
+  }
+
+  .action-card.action-primary { border-color: var(--primary); }
+  .action-card.action-retake:not(.action-disabled) { border-color: var(--incorrect); }
+  .action-card.action-retake:not(.action-disabled):hover { border-color: var(--incorrect); background: var(--incorrect-bg); }
+
+  /* Form wrapper so toggle sits below the card */
+  .action-form { display: flex; flex-direction: column; gap: 10px; }
+  .action-form button.action-card { width: 100%; text-align: left; background: none; cursor: pointer; font-family: inherit; }
+  .action-form-disabled { opacity: 0.45; pointer-events: none; }
+
+  /* Toggle switch */
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 0.83em;
+    color: var(--text-dim);
+    user-select: none;
+    padding-left: 4px;
+  }
+
+  .toggle-input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+  .toggle-track {
+    position: relative;
+    width: 34px;
+    height: 18px;
+    background: var(--border);
+    border-radius: 9px;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+
+  .toggle-input:checked ~ .toggle-track { background: var(--primary); }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    background: white;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+
+  .toggle-input:checked ~ .toggle-track .toggle-thumb { left: 18px; }
+
+  .action-card.action-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .action-icon {
+    font-size: 1.6em;
+    margin-bottom: 6px;
+  }
+
+  .action-label {
+    font-weight: 700;
+    font-size: 1.05em;
+    color: #fff;
+  }
+
+  .action-sub {
+    font-size: 0.82em;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+</style>
+{% endblock %}

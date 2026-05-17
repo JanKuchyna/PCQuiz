@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}PSZ Quiz — Kapitoly{% endblock %}
+
+{% block nav_right %}{{ chapters|length }} kapitol · {{ chapters|sum(attribute='total') }} otázek{% endblock %}
+
+{% block content %}
+<h1>PSZ Quiz</h1>
+<h2>Vyberte kapitolu</h2>
+
+<!-- Random test from all chapters -->
+<form method="post" action="/test/start" class="test-banner">
+  <div class="test-banner-text">
+    <div class="test-banner-title">🎲 Náhodný test</div>
+    <div class="test-banner-sub">30 otázek vybraných náhodně ze všech kapitol</div>
+  </div>
+  <button type="submit" class="btn btn-primary">Spustit test →</button>
+</form>
+
+<div class="chapter-grid">
+  {% for ch in chapters %}
+  <a class="chapter-card{% if ch.complete %} complete{% endif %}" href="/chapter/{{ ch.num }}">
+    <div class="chapter-num">{{ ch.num }}</div>
+    <div class="chapter-title">Kapitola {{ ch.num }}</div>
+    <div class="chapter-sub">{{ ch.total }} otázek</div>
+
+    <div class="progress-wrap mt">
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:{{ ch.pct }}%"></div>
+      </div>
+      <div class="progress-label">{{ ch.answered }}/{{ ch.total }} zodpovězeno</div>
+    </div>
+
+    {% if ch.incorrect %}
+    <div class="mt">
+      <span class="badge badge-incorrect">✗ {{ ch.incorrect }} špatně</span>
+    </div>
+    {% elif ch.complete %}
+    <div class="mt">
+      <span class="badge badge-correct">✓ Hotovo</span>
+    </div>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+<style>
+  .test-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: linear-gradient(135deg, rgba(124,106,247,0.15), rgba(63,185,80,0.08));
+    border: 1px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .test-banner-title {
+    font-size: 1.15em;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .test-banner-sub {
+    font-size: 0.88em;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--gap);
+  }
+
+  .chapter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .chapter-card:hover {
+    border-color: var(--primary);
+    background: var(--surface-2);
+  }
+
+  .chapter-card.complete { border-color: rgba(63,185,80,0.4); }
+
+  .chapter-num {
+    font-size: 2em;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1;
+  }
+
+  .chapter-title {
+    font-weight: 600;
+    margin-top: 4px;
+    color: #fff;
+  }
+
+  .chapter-sub {
+    font-size: 0.82em;
+    color: var(--text-dim);
+  }
+</style>
+{% endblock %}
